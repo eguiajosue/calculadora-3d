@@ -6,6 +6,12 @@
     <meta name="theme-color" content="#101113" />
     <title>Capa3D · Cotizador de impresión 3D</title>
     <link rel="icon" href="data:," />
+    <script>
+      // GitHub Pages serves this file directly, without Vite's HTML substitutions.
+      if ("%MODE%".startsWith("%")) {
+        location.replace("./Capa3D.html" + location.search + location.hash);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
