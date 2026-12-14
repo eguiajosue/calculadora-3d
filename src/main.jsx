@@ -9,9 +9,11 @@ import {
   ArrowDown,
   DownloadSimple,
   FloppyDisk,
+  Palette,
 } from "@phosphor-icons/react";
 import "@fontsource-variable/inter";
 import "./style.css";
+import { Appearance, useAppearance, initialAppearance } from "./Appearance";
 import Production from "./Production";
 import Quote, { Paper } from "./Quote";
 import { Field, Modal, Remove } from "./ui";
@@ -26,6 +28,10 @@ function read(key, initial) {
   }
 }
 function App() {
+  const [appearance, setAppearance] = useState(() =>
+    read("appearance", initialAppearance),
+  );
+  useAppearance(appearance);
   const [db, setDb] = useState(() => read("db", defaults));
   const [history, setHistory] = useState(() => read("history", []));
   const [q, setQ] = useState(() => read("draft", blank(db)));
@@ -91,7 +97,7 @@ function App() {
   function load(item) {
     setQ(item);
     close();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
   }
   function save(e) {
     e.preventDefault();
@@ -135,7 +141,7 @@ function App() {
           <nav>
             <button
               className="active"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              onClick={() => window.scrollTo({ top: 0 })}
             >
               <Calculator />
               Cotizador
@@ -144,13 +150,24 @@ function App() {
               <ClockCounterClockwise />
               Historial
             </button>
+            <button
+              className="appearance-trigger"
+              onClick={() => open("appearance")}
+            >
+              <Palette />
+              Apariencia
+            </button>
           </nav>
           <div className="head-actions">
             <button className="outline" onClick={() => open("settings")}>
               <GearSix />
               Datos fijos
             </button>
-            <button className="new" onClick={() => open("new")}>
+            <button
+              className="new"
+              aria-label="Nueva cotización"
+              onClick={() => open("new")}
+            >
               <Plus weight="bold" />
               Nueva cotización
             </button>
@@ -159,20 +176,31 @@ function App() {
       </header>
       {warning}
       <main className="wrap">
-        <Production {...{ q, change, db }} />
-        <button
-          className="mobile-price"
-          onClick={() =>
-            document
-              .querySelector(".quote")
-              .scrollIntoView({ behavior: "smooth" })
-          }
-        >
-          Ver cotización <b>{format(a.price)}</b>
-          <ArrowDown />
-        </button>
+        <div className="entry">
+          <button
+            className="mobile-price"
+            onClick={() => document.querySelector(".quote").scrollIntoView()}
+          >
+            {q.batch ? (
+              <>
+                <span>
+                  Total del lote<b>{format(a.price)}</b>
+                </span>
+                <span>
+                  Precio unitario<b>{format(a.unit)}</b>
+                </span>
+              </>
+            ) : (
+              <>
+                Ver cotización <b>{format(a.price)}</b>
+              </>
+            )}
+            <ArrowDown />
+          </button>
+          <Production {...{ q, change, db }} />
+        </div>
         <Quote
-          {...{ q, a, change, print }}
+          {...{ q, a, change, print, appearance }}
           save={() => {
             if (valid()) {
               setName(q.name || "Cotización " + (history.length + 1));
@@ -190,6 +218,16 @@ function App() {
           </a>
         )}
       </footer>
+      {modal === "appearance" && (
+        <Appearance
+          appearance={appearance}
+          close={close}
+          update={(next) => {
+            setAppearance(next);
+            write("appearance", next);
+          }}
+        />
+      )}
       {modal === "settings" && <Settings {...{ db, close, commit, warning }} />}
       {modal === "new" && (
         <Modal title="Nueva cotización" close={close}>

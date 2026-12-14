@@ -10,11 +10,12 @@ import {
   PencilSimple,
   Circle,
   ArrowCounterClockwise,
+  Cube,
 } from "@phosphor-icons/react";
 import { Chart, DoughnutController, ArcElement } from "chart.js";
 import { Title, Field } from "./ui";
 import { format as money, num } from "./model";
-import layers from "./layers.png";
+import Layers from "./Layers";
 Chart.register(DoughnutController, ArcElement);
 const options = [
   ["Competitivo", 25, Lightning],
@@ -22,7 +23,7 @@ const options = [
   ["Premium", 60, Tag],
   ["Lujo", 80, Crown],
 ];
-function Breakdown({ a }) {
+function Breakdown({ a, appearance }) {
   const ref = useRef();
   useEffect(() => {
     const chart = new Chart(ref.current, {
@@ -31,7 +32,9 @@ function Breakdown({ a }) {
         datasets: [
           {
             data: a.cost ? a.parts.map((p) => p[1]) : [1],
-            backgroundColor: a.cost ? a.parts.map((p) => p[2]) : ["#333538"],
+            backgroundColor: a.cost
+              ? a.parts.map((p) => p[2])
+              : [appearance.theme === "light" ? "#e4e7eb" : "#333538"],
             borderWidth: 0,
             spacing: a.cost ? 2 : 0,
           },
@@ -40,7 +43,7 @@ function Breakdown({ a }) {
       options: { events: [], animation: false, cutout: "82%" },
     });
     return () => chart.destroy();
-  }, [a]);
+  }, [a, appearance]);
   return (
     <section className="breakdown">
       <Title icon={ChartDonut}>Desglose de costos</Title>
@@ -70,24 +73,37 @@ function Breakdown({ a }) {
     </section>
   );
 }
-export default function Quote({ q, change, a, save, print }) {
+export default function Quote({ q, change, a, save, print, appearance }) {
   const fixed = q.fixed !== null;
   return (
     <div className="column">
       <section className="quote">
         <div className="summary">
-          <img src={layers} alt="" />
+          <Layers count={a.count} appearance={appearance} />
           <div className="price">
             <div className="eyebrow">
-              Precio de venta {q.batch && "del lote"}
+              {q.batch ? "Precio total del lote" : "Precio de venta"}
             </div>
             <div className="amount" aria-live="polite">
-              {money(a.price)} <span>MXN</span>
+              <b key={a.price}>{money(a.price)}</b> <span>MXN</span>
             </div>
             <div className="tax">
               Incluye {money(a.tax)} de IVA ({num(q.tax)}%)
             </div>
           </div>
+          {q.batch && (
+            <div className="unit-price" aria-live="polite">
+              <Cube size={24} weight="duotone" />
+              <div>
+                Precio unitario
+                <small>
+                  {a.count.toLocaleString("es-MX")}{" "}
+                  {a.count === 1 ? "pieza" : "piezas"} en el lote
+                </small>
+              </div>
+              <b key={a.unit}>{money(a.unit)}</b>
+            </div>
+          )}
           <div className="metrics">
             <div>
               Costo total<strong>{money(a.cost)}</strong>
@@ -98,9 +114,11 @@ export default function Quote({ q, change, a, save, print }) {
                 {money(a.profit)}
               </strong>
             </div>
-            <div>
-              Precio unitario<strong>{money(a.unit)}</strong>
-            </div>
+            {!q.batch && (
+              <div>
+                Precio unitario<strong>{money(a.unit)}</strong>
+              </div>
+            )}
           </div>
         </div>
         <div className="margin">
@@ -194,7 +212,7 @@ export default function Quote({ q, change, a, save, print }) {
           </div>
         </div>
       </section>
-      <Breakdown a={a} />
+      <Breakdown a={a} appearance={appearance} />
     </div>
   );
 }

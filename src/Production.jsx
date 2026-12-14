@@ -9,12 +9,99 @@ import {
   Stack,
   FolderSimple,
   Cylinder as Spool,
+  CheckCircle,
+  Info,
 } from "@phosphor-icons/react";
 import { Title, Field, Select, Segment, Rates, Remove, Add } from "./ui";
-import { profile } from "./model";
+import { profile, num } from "./model";
+
+function BatchInput({ q, change }) {
+  const count = Math.max(1, num(q.count));
+  const pieces =
+    count === 1 ? "1 pieza" : count.toLocaleString("es-MX") + " piezas";
+  const unit = q.tech === "FDM" ? "g" : "ml";
+  const material = q.materials.reduce((sum, m) => sum + num(m.amount), 0);
+  const amount = material || 100;
+  const perPiece = q.perPiece ? amount : amount / count;
+  const total = q.perPiece ? amount * count : amount;
+  const quantity = (n) =>
+    n.toLocaleString("es-MX", { maximumSignificantDigits: 6 }) + " " + unit;
+  return (
+    <div className="batch-input">
+      <div className="batch">
+        <Field
+          label="Cantidad de piezas"
+          integer
+          min={1}
+          max={100000}
+          value={q.count}
+          on={(count) => change({ count })}
+        />
+        <div className="mode" role="group" aria-labelledby="scope">
+          <span id="scope">¿A qué corresponden tus datos?</span>
+          <div className="choices">
+            {[
+              [false, "Lote completo", Stack],
+              [true, "Por pieza", Cube],
+            ].map(([value, label, Icon]) => (
+              <button
+                key={label}
+                aria-pressed={q.perPiece === value}
+                onClick={() => change({ perPiece: value })}
+              >
+                <Icon size={20} weight="duotone" />
+                {label}
+                {q.perPiece === value && (
+                  <CheckCircle weight="fill" size={16} />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="scope-help" aria-live="polite">
+        <Info size={18} />
+        <div>
+          {q.perPiece ? (
+            <>
+              Indica el material, los tiempos y los artículos de{" "}
+              <b>una pieza</b>. Se multiplican por{" "}
+              {count.toLocaleString("es-MX")}.
+            </>
+          ) : (
+            <>
+              Indica el material, los tiempos y los artículos de{" "}
+              <b>todo el lote</b>. El costo se divide entre {pieces}.
+            </>
+          )}
+          <div className="example">
+            {!material && "Ejemplo · "}
+            {q.perPiece ? (
+              <>
+                {quantity(perPiece)} por pieza × {count.toLocaleString("es-MX")}{" "}
+                = {quantity(total)} en total
+              </>
+            ) : (
+              <>
+                {quantity(total)} en total ÷ {pieces}{" "}
+                {Number(perPiece.toPrecision(6)) === perPiece ? "=" : "≈"}{" "}
+                {quantity(perPiece)} por pieza
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Production({ q, change, db }) {
   const fdm = q.tech === "FDM";
+  const scope = q.batch && (
+    <span className="scope-tag" key={String(q.perPiece)}>
+      {q.perPiece ? "Por pieza" : "Lote completo"}
+    </span>
+  );
   const materials = db.materials.filter((m) => m.tech === q.tech);
   const printers = db.printers.filter((p) => p.tech === q.tech);
   const set = (k) => ({ value: q[k], on: (v) => change({ [k]: v }) });
@@ -80,39 +167,12 @@ export default function Production({ q, change, db }) {
             />
           </div>
         </div>
-        {q.batch && (
-          <>
-            <div className="batch">
-              <Field
-                label="Cantidad de piezas"
-                integer
-                min={1}
-                max={100000}
-                {...set("count")}
-              />
-              <div className="mode">
-                <span>Ingresar datos</span>
-                <Segment
-                  items={[
-                    [false, "Total del lote"],
-                    [true, "Por pieza"],
-                  ]}
-                  selected={q.perPiece}
-                  on={(perPiece) => change({ perPiece })}
-                />
-              </div>
-            </div>
-            <p>
-              Ingresa material, tiempos y artículos{" "}
-              {q.perPiece
-                ? "para una pieza. Se multiplicarán por la cantidad de piezas."
-                : "para todo el lote. Se dividirán para calcular el costo unitario."}
-            </p>
-          </>
-        )}
+        {q.batch && <BatchInput q={q} change={change} />}
       </section>
       <section className="material">
-        <Title icon={Spool}>Material</Title>
+        <Title icon={Spool} side={scope}>
+          Material
+        </Title>
         {q.materials.map((m, i) => {
           const { update, attr, remove } = actions("materials", i);
           return (
@@ -158,7 +218,9 @@ export default function Production({ q, change, db }) {
         </Add>
       </section>
       <section className="time">
-        <Title icon={Clock}>Impresión y mano de obra</Title>
+        <Title icon={Clock} side={scope}>
+          Impresión y mano de obra
+        </Title>
         <div className="triple">
           <Select
             label="Perfil de impresora"
@@ -190,7 +252,9 @@ export default function Production({ q, change, db }) {
         </div>
       </section>
       <section className="extras">
-        <Title icon={Package}>Componentes y empaque</Title>
+        <Title icon={Package} side={scope}>
+          Componentes y empaque
+        </Title>
         {q.extras.map((e, i) => {
           const { attr, remove } = actions("extras", i);
           return (
