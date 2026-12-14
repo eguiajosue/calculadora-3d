@@ -1,3 +1,4 @@
+import { extraRates, defaults } from "./model.js";
 const validNumber = (v, max = 9999999) =>
   (typeof v === "string" || typeof v === "number") &&
   Number.isFinite(+v) &&
@@ -26,11 +27,20 @@ function readProfiles(items, isMaterial) {
   return profiles;
 }
 export function parseSettings(json) {
-  const d = JSON.parse(json);
+  const d = { ...extraRates, ...JSON.parse(json) };
   if (d.version !== "capa3d-1") throw Error();
   const result = {};
+  for (const key of ["markup", "feeWithTax"]) {
+    if (key in d && typeof d[key] !== "boolean") throw Error();
+    result[key] = d[key] ?? defaults[key];
+  }
   for (const [key, max] of Object.entries({
     energy: 9999999,
+    packing: 9999999,
+    laborMinutes: 9999999,
+    failure: 100,
+    waste: 9999999,
+    commission: 99,
     labor: 9999999,
     overhead: 100,
     margin: 99,

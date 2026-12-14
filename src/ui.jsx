@@ -143,7 +143,7 @@ export function Add({ children, on }) {
   );
 }
 export function Rates({ q, change, settings }) {
-  const attrs = (k) => ({ value: q[k], on: (v) => change({ [k]: v }) });
+  const attrs = (k) => ({ value: q[k] ?? 0, on: (v) => change({ [k]: v }) });
   return (
     <div className="pair rates">
       <Field
@@ -153,6 +153,22 @@ export function Rates({ q, change, settings }) {
         {...attrs("energy")}
       />
       <Field label="Mano de obra" prefix="$" unit="/ h" {...attrs("labor")} />
+      <Field label="Trabajo por pieza" unit="min" {...attrs("laborMinutes")} />
+      <Field
+        label="Empaque por pieza"
+        prefix="$"
+        unit="MXN"
+        {...attrs("packing")}
+      />
+      {settings && (
+        <Field label="Purgas y soportes (FDM)" unit="%" {...attrs("waste")} />
+      )}
+      <Field
+        label="Reserva por fallos"
+        unit="%"
+        max={100}
+        {...attrs("failure")}
+      />
       <Field
         label="Gastos indirectos"
         unit="%"
@@ -160,9 +176,28 @@ export function Rates({ q, change, settings }) {
         {...attrs("overhead")}
       />
       <Field label="IVA" unit="%" max={100} {...attrs("tax")} />
+      <Field
+        label="Comisión de venta"
+        unit="%"
+        max={99}
+        {...attrs("commission")}
+      />
+      {Number(q.commission) > 0 && (
+        <div className="mode rate-choice">
+          <span>Calcular comisión sobre el importe</span>
+          <Segment
+            selected={!!q.feeWithTax}
+            items={[
+              [true, "Con IVA"],
+              [false, "Sin IVA"],
+            ]}
+            on={(feeWithTax) => change({ feeWithTax })}
+          />
+        </div>
+      )}
       {settings ? (
         <Field
-          label="Margen predeterminado"
+          label="Ganancia objetivo"
           unit="%"
           max={99}
           {...attrs("margin")}
@@ -176,7 +211,7 @@ export function Rates({ q, change, settings }) {
             on={(v) => change({ printer: { ...q.printer, power: v } })}
           />
           <Field
-            label="Uso de máquina"
+            label="Desgaste de máquina"
             prefix="$"
             unit="/ h"
             value={q.printer.hour}
@@ -184,6 +219,17 @@ export function Rates({ q, change, settings }) {
           />
         </>
       )}
+      <div className="mode rate-choice">
+        <span>Calcular la ganancia como porcentaje de</span>
+        <Segment
+          selected={!!q.markup}
+          items={[
+            [true, "Costo total"],
+            [false, "Venta sin IVA"],
+          ]}
+          on={(markup) => change({ markup })}
+        />
+      </div>
     </div>
   );
 }

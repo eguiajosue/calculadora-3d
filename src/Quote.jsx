@@ -85,7 +85,8 @@ export default function Quote({ q, change, a, save, print, appearance }) {
               {q.batch ? "Precio total del lote" : "Precio de venta"}
             </div>
             <div className="amount" aria-live="polite">
-              <b key={a.price}>{money(a.price)}</b> <span>MXN</span>
+              <b key={a.price}>{a.invalid ? "—" : money(a.price)}</b>{" "}
+              <span>MXN</span>
             </div>
             <div className="tax">
               Incluye {money(a.tax)} de IVA ({num(q.tax)}%)
@@ -101,7 +102,7 @@ export default function Quote({ q, change, a, save, print, appearance }) {
                   {a.count === 1 ? "pieza" : "piezas"} en el lote
                 </small>
               </div>
-              <b key={a.unit}>{money(a.unit)}</b>
+              <b key={a.unit}>{a.invalid ? "—" : money(a.unit)}</b>
             </div>
           )}
           <div className="metrics">
@@ -111,25 +112,42 @@ export default function Quote({ q, change, a, save, print, appearance }) {
             <div>
               Ganancia
               <strong className={a.profit < 0 ? "red" : "green"}>
-                {money(a.profit)}
+                {a.invalid ? "—" : money(a.profit)}
               </strong>
             </div>
             {!q.batch && (
               <div>
-                Precio unitario<strong>{money(a.unit)}</strong>
+                Precio unitario
+                <strong>{a.invalid ? "—" : money(a.unit)}</strong>
               </div>
             )}
           </div>
+          {a.invalid ? (
+            <p className="red" role="alert">
+              Revisa la comisión y la ganancia objetivo. Juntas consumen el 100
+              % o más de la venta sin IVA.
+            </p>
+          ) : (
+            num(q.commission) > 0 && (
+              <div className="between fee">
+                <span>
+                  Comisión de venta ({num(q.commission)} %{" "}
+                  {q.feeWithTax ? "con IVA" : "sin IVA"})
+                </span>
+                <strong>{money(a.commission)}</strong>
+              </div>
+            )
+          )}
         </div>
         <div className="margin">
           <div className="between">
-            <h3>Margen de ganancia</h3>
+            <h3>{q.markup ? "Ganancia sobre costo" : "Margen sobre venta"}</h3>
             <button
               className="fix"
-              onClick={() => change({ fixed: fixed ? null : a.unit })}
+              onClick={() => change({ fixed: fixed ? null : (a.unit ?? "") })}
             >
               {fixed ? <ArrowCounterClockwise /> : <PencilSimple />}
-              {fixed ? "Usar margen" : "Fijar precio"}
+              {fixed ? "Usar sugerencia" : "Fijar precio"}
             </button>
           </div>
           {fixed ? (
@@ -142,9 +160,10 @@ export default function Quote({ q, change, a, save, print, appearance }) {
                 on={(fixed) => change({ fixed })}
               />
               <p className={a.profit < 0 ? "red" : ""}>
-                {a.profit < 0 ? "El precio es inferior al costo. " : ""}Margen
-                real de {a.margin.toFixed(1)}%. Sugerido por pieza a{" "}
-                {num(q.margin)}% de margen, {money(a.suggested)}.
+                {a.profit < 0 ? "Esta venta genera una pérdida. " : ""}Margen
+                sobre venta sin IVA de {a.margin.toFixed(1)}%.
+                {a.suggested !== null &&
+                  " Precio sugerido por pieza de " + money(a.suggested) + "."}
               </p>
             </div>
           ) : (
@@ -163,10 +182,14 @@ export default function Quote({ q, change, a, save, print, appearance }) {
                 ))}
               </div>
               <div className="between custom">
-                Margen personalizado
+                {q.markup ? "Ganancia personalizada" : "Margen personalizado"}
                 <label>
                   <input
-                    aria-label="Margen personalizado"
+                    aria-label={
+                      q.markup
+                        ? "Ganancia personalizada"
+                        : "Margen personalizado"
+                    }
                     type="number"
                     min="0"
                     max="99"
@@ -197,12 +220,13 @@ export default function Quote({ q, change, a, save, print, appearance }) {
             </>
           )}
           <div className="buttons">
-            <button className="primary" onClick={save}>
+            <button disabled={a.invalid} className="primary" onClick={save}>
               <FloppyDisk size={19} weight="bold" />
               Guardar cotización
             </button>
             <button
               title="Imprimir o guardar PDF"
+              disabled={a.invalid}
               aria-label="Imprimir o guardar PDF"
               className="outline"
               onClick={print}

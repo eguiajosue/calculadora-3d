@@ -78,9 +78,10 @@ export default function Settings({ db, close, commit, warning }) {
             </p>
             <Rates q={d} change={edit} settings />
             <p>
-              El margen es la ganancia como porcentaje del precio sin IVA. Los
-              gastos indirectos se suman al costo directo antes de calcular el
-              margen.
+              El tiempo de trabajo incluye preparación, retiro y acabado. Si el
+              laminador incluye las purgas y los soportes, usa 0 % de material
+              extra. La reserva por fallos y los gastos indirectos se aplican
+              sobre los costos directos.
             </p>
             <div className="backups">
               <button type="button" onClick={() => downloadSettings(d)}>
@@ -117,7 +118,7 @@ export default function Settings({ db, close, commit, warning }) {
             <p>
               {mat
                 ? "El precio se expresa en MXN por kilogramo de filamento o por litro de resina."
-                : "El costo por hora cubre el uso y mantenimiento de la impresora. La electricidad se calcula por separado."}{" "}
+                : "El desgaste por hora cubre boquillas, placas y amortización. La potencia promedio en watts se usa para calcular la electricidad."}{" "}
               El primer perfil de cada tipo será el predeterminado.
             </p>
             {d[tab].map((m, i) => {
@@ -176,7 +177,7 @@ export default function Settings({ db, close, commit, warning }) {
                     ) : (
                       <>
                         <Field
-                          label="Uso de máquina"
+                          label="Desgaste de máquina"
                           prefix="$"
                           unit="/ h"
                           {...attr("hour")}

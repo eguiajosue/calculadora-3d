@@ -18,7 +18,15 @@ import Production from "./Production";
 import Quote, { Paper } from "./Quote";
 import { Field, Modal, Remove } from "./ui";
 import Settings from "./Settings";
-import { calculate, defaults, blank, format, profile } from "./model";
+import {
+  calculate,
+  defaults,
+  blank,
+  format,
+  profile,
+  rates,
+  extraRates,
+} from "./model";
 
 function read(key, initial) {
   try {
@@ -32,9 +40,14 @@ function App() {
     read("appearance", initialAppearance),
   );
   useAppearance(appearance);
-  const [db, setDb] = useState(() => read("db", defaults));
+  const [db, setDb] = useState(() => ({ ...defaults, ...read("db", {}) }));
   const [history, setHistory] = useState(() => read("history", []));
-  const [q, setQ] = useState(() => read("draft", blank(db)));
+  const [q, setQ] = useState(() => ({
+    ...extraRates,
+    markup: db.markup,
+    feeWithTax: db.feeWithTax,
+    ...read("draft", blank(db)),
+  }));
   const [modal, open] = useState(null);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
@@ -64,7 +77,6 @@ function App() {
     if (!write("db", data)) return;
     setDb(data);
     if (apply) {
-      const { energy, labor, margin, overhead, tax } = data;
       function refresh(item, key) {
         const idx = db[key].findIndex(
           (p) => p.name === item.name && p.tech === q.tech,
@@ -78,16 +90,12 @@ function App() {
         );
       }
       change({
-        energy,
-        labor,
-        margin,
-        overhead,
-        tax,
+        ...rates(data),
         alternate: null,
         printer: refresh(q.printer, "printers"),
         materials: q.materials.map((m) => ({
+          ...m,
           ...refresh(m, "materials"),
-          amount: m.amount,
         })),
       });
     }
@@ -95,7 +103,7 @@ function App() {
     tell("Datos fijos guardados");
   }
   function load(item) {
-    setQ(item);
+    setQ({ ...extraRates, markup: false, feeWithTax: true, ...item });
     close();
     window.scrollTo({ top: 0 });
   }
@@ -111,6 +119,7 @@ function App() {
     tell("Cotización guardada en Historial");
   }
   function valid() {
+    if (a.invalid) return false;
     if (q.batch && !(q.count >= 1)) {
       tell("Indica la cantidad de piezas.");
       return false;
@@ -184,15 +193,15 @@ function App() {
             {q.batch ? (
               <>
                 <span>
-                  Total del lote<b>{format(a.price)}</b>
+                  Total del lote<b>{a.invalid ? "—" : format(a.price)}</b>
                 </span>
                 <span>
-                  Precio unitario<b>{format(a.unit)}</b>
+                  Precio unitario<b>{a.invalid ? "—" : format(a.unit)}</b>
                 </span>
               </>
             ) : (
               <>
-                Ver cotización <b>{format(a.price)}</b>
+                Ver cotización <b>{a.invalid ? "—" : format(a.price)}</b>
               </>
             )}
             <ArrowDown />

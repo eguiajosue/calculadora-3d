@@ -11,11 +11,16 @@ Cotizador en pesos mexicanos para trabajos de impresión FDM y de resina. Permit
 
 ## Cálculo
 
-El costo incluye gramos de filamento a precio por kg o mililitros de resina a precio por litro, horas de máquina, electricidad según potencia promedio, trabajo manual, componentes y empaque. Los gastos indirectos se aplican como porcentaje de la suma anterior.
+En **Datos fijos** configura materiales, impresora, tarifa eléctrica, minutos de trabajo y empaque por pieza. Para cotizar con esos valores basta con ingresar el peso y el tiempo de impresión del laminador.
 
-El precio sugerido por pieza es el costo unitario dividido entre (1 − margen) y multiplicado por (1 + IVA), con tasas expresadas como fracciones. Se redondea al centavo sin quedar por debajo del costo con IVA. El total es el precio unitario redondeado por la cantidad de piezas. La ganancia excluye el IVA.
+- Cada filamento cuesta los gramos consumidos por su precio por kg dividido entre 1000. En **Purgas y soportes** elige un porcentaje extra o gramos adicionales por filamento. Si el laminador ya los incluyó, deja el extra en cero. Para resina se usan ml y precio por litro.
+- La electricidad se calcula multiplicando las horas de impresión por la potencia en watts dividida entre 1000 y por la tarifa del kWh. El desgaste se cobra por hora e incluye consumibles y amortización.
+- La tarifa de mano de obra se multiplica por los minutos de preparación, retiro y acabado divididos entre 60. Al dejar el tiempo vacío se usan los minutos predeterminados por pieza. El tiempo escrito los sustituye según el modo del lote.
+- Se suman los componentes, el empaque fijo por pieza y los artículos adicionales. La reserva por fallos y los gastos indirectos se calculan por separado como porcentajes de la suma de costos directos.
 
-Por ejemplo, con $120 de costo unitario, 40 % de margen y 16 % de IVA, el precio es $232. De ese importe, $32 corresponden al impuesto y $80 a la ganancia.
+En **Ajustes de producción** puedes elegir la base de la ganancia. Con un costo de $100, un objetivo del 40 % y sin IVA ni comisión, la opción **Costo total** sugiere $140 y **Venta sin IVA** sugiere $166.67. Las cotizaciones guardadas con la versión anterior conservan el cálculo sobre venta.
+
+Cuando hay comisión, el precio sugerido cubre el porcentaje que se descontará de la venta, según la base elegida con o sin IVA. La ganancia se obtiene descontando del cobro el IVA, la comisión y los costos de producción. Si fijas un precio manual, indica el precio final por pieza con IVA. El total es el precio unitario redondeado a centavos por la cantidad de piezas.
 
 ## Datos locales
 

@@ -13,14 +13,17 @@ import {
   Info,
 } from "@phosphor-icons/react";
 import { Title, Field, Select, Segment, Rates, Remove, Add } from "./ui";
-import { profile, num } from "./model";
+import { profile, num, wasteAmount, defaultMinutes } from "./model";
 
 function BatchInput({ q, change }) {
   const count = Math.max(1, num(q.count));
   const pieces =
     count === 1 ? "1 pieza" : count.toLocaleString("es-MX") + " piezas";
   const unit = q.tech === "FDM" ? "g" : "ml";
-  const material = q.materials.reduce((sum, m) => sum + num(m.amount), 0);
+  const material = q.materials.reduce(
+    (sum, m) => sum + num(m.amount) + wasteAmount(q, m),
+    0,
+  );
   const amount = material || 100;
   const perPiece = q.perPiece ? amount : amount / count;
   const total = q.perPiece ? amount * count : amount;
@@ -216,6 +219,49 @@ export default function Production({ q, change, db }) {
         >
           Agregar material
         </Add>
+        {fdm && (
+          <details
+            className="waste"
+            open={q.exactWaste || num(q.waste) > 0 || undefined}
+          >
+            <summary>
+              Purgas y soportes <CaretDown size={16} />
+            </summary>
+            <p>
+              Si el laminador ya los incluye en el peso, deja el extra en cero.
+            </p>
+            <Segment
+              selected={!!q.exactWaste}
+              items={[
+                [false, "Porcentaje extra"],
+                [true, "Gramos extra"],
+              ]}
+              on={(exactWaste) => change({ exactWaste })}
+            />
+            <div className="pair">
+              {q.exactWaste ? (
+                q.materials.map((m, i) => (
+                  <Field
+                    key={i}
+                    label={m.name + " · " + (i + 1)}
+                    unit="g"
+                    value={m.extraGrams ?? ""}
+                    on={(extraGrams) =>
+                      actions("materials", i).update({ extraGrams })
+                    }
+                  />
+                ))
+              ) : (
+                <Field
+                  label="Extra sobre el peso"
+                  unit="%"
+                  value={q.waste ?? 0}
+                  on={(waste) => change({ waste })}
+                />
+              )}
+            </div>
+          </details>
+        )}
       </section>
       <section className="time">
         <Title icon={Clock} side={scope}>
@@ -248,13 +294,30 @@ export default function Production({ q, change, db }) {
               />
             </div>
           </div>
-          <Field label="Mano de obra" unit="min" {...set("manual")} />
+          <Field
+            label="Mano de obra"
+            unit="min"
+            placeholder={String(defaultMinutes(q))}
+            {...set("manual")}
+          />
         </div>
+        {num(q.laborMinutes) > 0 && (
+          <p>
+            Con el campo vacío se usan {defaultMinutes(q)} min para preparación,
+            retiro y acabado. Escribe 0 para excluirlos.
+          </p>
+        )}
       </section>
       <section className="extras">
         <Title icon={Package} side={scope}>
           Componentes y empaque
         </Title>
+        {num(q.packing) > 0 && (
+          <p>
+            Ya se incluyen ${q.packing} de empaque por pieza. Agrega aquí solo
+            los artículos adicionales.
+          </p>
+        )}
         {q.extras.map((e, i) => {
           const { attr, remove } = actions("extras", i);
           return (
@@ -302,8 +365,8 @@ export default function Production({ q, change, db }) {
           </p>
           <Rates q={q} change={change} />
           <p>
-            Los gastos indirectos se calculan sobre todos los costos directos.
-            El uso de máquina excluye la electricidad.
+            La reserva por fallos y los gastos indirectos se calculan sobre los
+            costos directos. El desgaste cubre boquillas, placas y amortización.
           </p>
         </details>
       </section>
