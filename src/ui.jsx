@@ -1,5 +1,23 @@
-import React, { useEffect, useRef } from "react";
-import { CaretDown, Trash, X, Plus, Circle } from "@phosphor-icons/react";
+import React, { useId } from "react";
+import { Trash2, Plus, Circle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogHeader,
+} from "@/components/ui/dialog";
+import {
+  Select as SelectRoot,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 export function Field({
   label,
@@ -14,12 +32,20 @@ export function Field({
   placeholder,
   required = false,
 }) {
+  const id = useId();
   return (
-    <label>
-      {label}
+    <div className="control">
+      <Label htmlFor={id}>{label}</Label>
       <span className="field">
         {prefix && <span>{prefix}</span>}
-        <input
+        <Input
+          id={id}
+          className={cn(
+            "h-10",
+            prefix && "pl-7",
+            unit && "pr-10",
+            unit?.length >= 3 && "pr-12",
+          )}
           type={type}
           value={value}
           min={min}
@@ -46,39 +72,51 @@ export function Field({
         />
         {unit && <span>{unit}</span>}
       </span>
-    </label>
+    </div>
   );
 }
+
 export function Select({ label, value, on, options, color }) {
+  const id = useId();
   const items = options.includes(value) ? options : [value, ...options];
   return (
-    <label>
-      {label}
-      <span className="field">
-        {color && <Circle weight="fill" size={17} color={color} />}
-        <select value={value} onChange={(e) => on(e.target.value)}>
+    <div className="control">
+      <Label htmlFor={id}>{label}</Label>
+      <SelectRoot value={value} onValueChange={on}>
+        <SelectTrigger
+          className="w-full min-w-0 data-[size=default]:h-10"
+          id={id}
+        >
+          {color && <Circle className="size-3.5" fill={color} stroke={color} />}
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper" align="start">
           {items.map((item) => (
-            <option key={item}>{item}</option>
+            <SelectItem key={item} value={item}>
+              {item}
+            </SelectItem>
           ))}
-        </select>
-        <CaretDown className="arrow" size={14} />
-      </span>
-    </label>
+        </SelectContent>
+      </SelectRoot>
+    </div>
   );
 }
+
 export function Segment({ items, selected, on }) {
   return (
-    <div className="segment">
+    <div className="segment" role="group">
       {items.map(([key, name, Icon]) => (
-        <button
-          type="button"
-          aria-pressed={selected === key}
+        <Button
           key={String(key)}
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-pressed={selected === key}
           onClick={() => on(key)}
         >
-          {Icon && <Icon size={17} />}
+          {Icon && <Icon />}
           {name}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -86,60 +124,69 @@ export function Segment({ items, selected, on }) {
 export function Title({ icon: Icon, children, side }) {
   return (
     <div className="heading">
-      <h2>
-        <Icon size={21} weight="duotone" />
+      <CardTitle
+        role="heading"
+        aria-level={2}
+        className="flex items-center gap-2.5 text-base tracking-tight"
+      >
+        <Icon className="size-5 text-primary" />
         {children}
-      </h2>
+      </CardTitle>
       {side}
     </div>
   );
 }
 export function Modal({ title, children, close }) {
-  const ref = useRef();
-  useEffect(() => {
-    const el = ref.current;
-    el.showModal();
-    return () => el.close();
-  }, []);
+  const [opener] = React.useState(() => document.activeElement);
   return (
-    <dialog
-      ref={ref}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
       }}
     >
-      <div className="sheet">
-        <div className="heading">
-          <h2>{title}</h2>
-          <button type="button" aria-label="Cerrar" onClick={close}>
-            <X size={20} />
-          </button>
-        </div>
+      <DialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          opener?.focus({ preventScroll: true });
+        }}
+        className="sheet max-h-[90dvh] overflow-y-auto bg-card p-5 sm:p-6"
+      >
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
         {children}
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }
 export function Remove({ on }) {
   return (
-    <button
+    <Button
       type="button"
+      size="icon-sm"
+      variant="ghost"
       aria-label="Eliminar"
       title="Eliminar"
-      className="remove"
+      className="remove text-muted-foreground hover:text-destructive"
       onClick={on}
     >
-      <Trash size={18} />
-    </button>
+      <Trash2 />
+    </Button>
   );
 }
 export function Add({ children, on }) {
   return (
-    <button type="button" className="add" onClick={on}>
-      <Plus size={16} weight="bold" />
+    <Button
+      type="button"
+      variant="outline"
+      className="add w-full border-dashed text-sm"
+      onClick={on}
+    >
+      <Plus className="text-primary" />
       {children}
-    </button>
+    </Button>
   );
 }
 export function Rates({ q, change, settings }) {

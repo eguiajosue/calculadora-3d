@@ -2,16 +2,21 @@ import React, { useRef, useEffect } from "react";
 import {
   Tag,
   Star,
-  Lightning,
+  Zap as Lightning,
   Crown,
-  FloppyDisk,
+  Save as FloppyDisk,
   Printer,
-  ChartDonut,
-  PencilSimple,
+  ChartPie as ChartDonut,
+  Pencil as PencilSimple,
   Circle,
-  ArrowCounterClockwise,
-  Cube,
-} from "@phosphor-icons/react";
+  RotateCcw as ArrowCounterClockwise,
+  Box as Cube,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Chart, DoughnutController, ArcElement } from "chart.js";
 import { Title, Field } from "./ui";
 import { format as money, num } from "./model";
@@ -45,10 +50,10 @@ function Breakdown({ a, appearance }) {
     return () => chart.destroy();
   }, [a, appearance]);
   return (
-    <section className="breakdown">
+    <Card className="panel breakdown">
       <Title icon={ChartDonut}>Desglose de costos</Title>
       <div className="costs">
-        <div className="ring">
+        <div className="cost-ring">
           <canvas ref={ref} aria-label="Distribución de costos" />
           <div>
             Costo total<strong>{money(a.cost)}</strong>
@@ -57,7 +62,7 @@ function Breakdown({ a, appearance }) {
         <div className="legend">
           {a.parts.map(([name, v, color]) => (
             <div key={name}>
-              <Circle size={10} color={color} weight="fill" />
+              <Circle size={10} color={color} fill={color} />
               {name}
               <b>{money(v)}</b>
               <span>{a.cost ? Math.round((100 * v) / a.cost) : 0}%</span>
@@ -70,14 +75,14 @@ function Breakdown({ a, appearance }) {
           Costo por pieza <strong>{money(a.cost / a.count)}</strong>
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 export default function Quote({ q, change, a, save, print, appearance }) {
   const fixed = q.fixed !== null;
   return (
     <div className="column">
-      <section className="quote">
+      <Card className="panel quote">
         <div className="summary">
           <Layers count={a.count} appearance={appearance} />
           <div className="price">
@@ -86,7 +91,9 @@ export default function Quote({ q, change, a, save, print, appearance }) {
             </div>
             <div className="amount" aria-live="polite">
               <b key={a.price}>{a.invalid ? "—" : money(a.price)}</b>{" "}
-              <span>MXN</span>
+              <Badge variant="outline" className="currency">
+                MXN
+              </Badge>
             </div>
             <div className="tax">
               Incluye {money(a.tax)} de IVA ({num(q.tax)}%)
@@ -94,7 +101,7 @@ export default function Quote({ q, change, a, save, print, appearance }) {
           </div>
           {q.batch && (
             <div className="unit-price" aria-live="polite">
-              <Cube size={24} weight="duotone" />
+              <Cube size={24} />
               <div>
                 Precio unitario
                 <small>
@@ -142,13 +149,15 @@ export default function Quote({ q, change, a, save, print, appearance }) {
         <div className="margin">
           <div className="between">
             <h3>{q.markup ? "Ganancia sobre costo" : "Margen sobre venta"}</h3>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className="fix"
               onClick={() => change({ fixed: fixed ? null : (a.unit ?? "") })}
             >
               {fixed ? <ArrowCounterClockwise /> : <PencilSimple />}
               {fixed ? "Usar sugerencia" : "Fijar precio"}
-            </button>
+            </Button>
           </div>
           {fixed ? (
             <div className="manual">
@@ -170,21 +179,22 @@ export default function Quote({ q, change, a, save, print, appearance }) {
             <>
               <div className="presets">
                 {options.map(([name, v, Icon]) => (
-                  <button
+                  <Button
+                    variant="outline"
                     key={name}
                     aria-pressed={num(q.margin) === v}
                     onClick={() => change({ margin: v })}
                   >
-                    <Icon weight="duotone" size={20} />
+                    <Icon size={20} />
                     <b>{v}%</b>
                     <span>{name}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
               <div className="between custom">
                 {q.markup ? "Ganancia personalizada" : "Margen personalizado"}
                 <label>
-                  <input
+                  <Input
                     aria-label={
                       q.markup
                         ? "Ganancia personalizada"
@@ -205,37 +215,43 @@ export default function Quote({ q, change, a, save, print, appearance }) {
                     }
                     onBlur={() => change({ margin: num(q.margin) })}
                   />
-                  %
+                  <span>%</span>
                 </label>
               </div>
-              <input
-                className="slider"
-                type="range"
+              <Slider
                 aria-label="Ajustar margen"
-                min="0"
-                max="99"
-                value={num(q.margin)}
-                onChange={(e) => change({ margin: +e.target.value })}
+                min={0}
+                max={99}
+                value={[num(q.margin)]}
+                onValueChange={([margin]) => change({ margin })}
+                className="mt-3 h-5"
               />
             </>
           )}
           <div className="buttons">
-            <button disabled={a.invalid} className="primary" onClick={save}>
-              <FloppyDisk size={19} weight="bold" />
+            <Button
+              size="lg"
+              disabled={a.invalid}
+              className="primary"
+              onClick={save}
+            >
+              <FloppyDisk size={19} />
               Guardar cotización
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-lg"
               title="Imprimir o guardar PDF"
               disabled={a.invalid}
               aria-label="Imprimir o guardar PDF"
-              className="outline"
+
               onClick={print}
             >
               <Printer size={20} />
-            </button>
+            </Button>
           </div>
         </div>
-      </section>
+      </Card>
       <Breakdown a={a} appearance={appearance} />
     </div>
   );

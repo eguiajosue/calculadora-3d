@@ -1,11 +1,16 @@
 import React, { useState } from "react";
 import {
-  FloppyDisk,
-  UploadSimple,
-  DownloadSimple,
-} from "@phosphor-icons/react";
+  Save as FloppyDisk,
+  Upload as UploadSimple,
+  Download as DownloadSimple,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { parseSettings, downloadSettings } from "./backup";
-import { Modal, Field, Segment, Select, Add, Remove, Rates } from "./ui";
+import { Modal, Field, Select, Add, Remove, Rates } from "./ui";
 export default function Settings({ db, close, commit, warning }) {
   const [d, setD] = useState(db);
   const [tab, setTab] = useState("rates");
@@ -61,17 +66,13 @@ export default function Settings({ db, close, commit, warning }) {
   return (
     <Modal title="Datos fijos" close={close}>
       <form onSubmit={submit}>
-        <Segment
-          items={[
-            ["rates", "Tarifas"],
-            ["materials", "Materiales"],
-            ["printers", "Impresoras"],
-          ]}
-          selected={tab}
-          on={setTab}
-        />
-        {tab === "rates" ? (
-          <>
+        <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+          <TabsList className="w-full" aria-label="Datos fijos">
+            <TabsTrigger value="rates">Tarifas</TabsTrigger>
+            <TabsTrigger value="materials">Materiales</TabsTrigger>
+            <TabsTrigger value="printers">Impresoras</TabsTrigger>
+          </TabsList>
+          <TabsContent value="rates">
             <p>
               Tarifas en MXN para nuevas cotizaciones. Ajusta los valores de
               ejemplo a los costos de tu taller.
@@ -84,17 +85,24 @@ export default function Settings({ db, close, commit, warning }) {
               sobre los costos directos.
             </p>
             <div className="backups">
-              <button type="button" onClick={() => downloadSettings(d)}>
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => downloadSettings(d)}
+              >
                 <DownloadSimple size={16} />
                 Exportar datos
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 type="button"
                 onClick={() => document.getElementById("file").click()}
               >
                 <UploadSimple size={16} />
                 Importar datos
-              </button>
+              </Button>
               <input
                 id="file"
                 type="file"
@@ -112,122 +120,128 @@ export default function Settings({ db, close, commit, warning }) {
                 Respaldo cargado. Revisa los datos y guarda para aplicarlos.
               </p>
             )}
-          </>
-        ) : (
-          <>
-            <p>
-              {mat
-                ? "El precio se expresa en MXN por kilogramo de filamento o por litro de resina."
-                : "El desgaste por hora cubre boquillas, placas y amortización. La potencia promedio en watts se usa para calcular la electricidad."}{" "}
-              El primer perfil de cada tipo será el predeterminado.
-            </p>
-            {d[tab].map((m, i) => {
-              const update = (delta) =>
-                edit({
-                  [tab]: d[tab].map((row, j) =>
-                    j === i ? { ...row, ...delta } : row,
-                  ),
+          </TabsContent>
+          {tab !== "rates" && (
+            <TabsContent value={tab} key={tab}>
+              <p>
+                {mat
+                  ? "El precio se expresa en MXN por kilogramo de filamento o por litro de resina."
+                  : "El desgaste por hora cubre boquillas, placas y amortización. La potencia promedio en watts se usa para calcular la electricidad."}{" "}
+                El primer perfil de cada tipo será el predeterminado.
+              </p>
+              {d[tab].map((m, i) => {
+                const update = (delta) =>
+                  edit({
+                    [tab]: d[tab].map((row, j) =>
+                      j === i ? { ...row, ...delta } : row,
+                    ),
+                  });
+                const attr = (k) => ({
+                  value: m[k],
+                  on: (v) => update({ [k]: v }),
                 });
-              const attr = (k) => ({
-                value: m[k],
-                on: (v) => update({ [k]: v }),
-              });
-              return (
-                <div key={i} className="profile">
-                  <div className="between">
-                    <strong>
-                      {mat ? "Material" : "Impresora"} {i + 1}
-                    </strong>
-                    <Remove
-                      on={() =>
-                        edit({ [tab]: d[tab].filter((_, j) => j !== i) })
-                      }
-                    />
-                  </div>
-                  <div className="pair">
-                    <Field
-                      type="text"
-                      label="Nombre"
-                      placeholder="Nombre del perfil"
-                      {...attr("name")}
-                    />
-                    <Select
-                      label="Tecnología"
-                      options={["FDM", "Resina"]}
-                      {...attr("tech")}
-                    />
-                    {mat ? (
-                      <>
-                        <Field
-                          label={
-                            m.tech === "FDM" ? "Precio / kg" : "Precio / litro"
-                          }
-                          prefix="$"
-                          {...attr("rate")}
-                        />
-                        <label>
-                          Color
-                          <input
-                            type="color"
-                            value={m.color}
-                            onChange={(e) => update({ color: e.target.value })}
+                return (
+                  <div key={i} className="profile">
+                    <div className="between">
+                      <strong>
+                        {mat ? "Material" : "Impresora"} {i + 1}
+                      </strong>
+                      <Remove
+                        on={() =>
+                          edit({ [tab]: d[tab].filter((_, j) => j !== i) })
+                        }
+                      />
+                    </div>
+                    <div className="pair">
+                      <Field
+                        type="text"
+                        label="Nombre"
+                        placeholder="Nombre del perfil"
+                        {...attr("name")}
+                      />
+                      <Select
+                        label="Tecnología"
+                        options={["FDM", "Resina"]}
+                        {...attr("tech")}
+                      />
+                      {mat ? (
+                        <>
+                          <Field
+                            label={
+                              m.tech === "FDM"
+                                ? "Precio / kg"
+                                : "Precio / litro"
+                            }
+                            prefix="$"
+                            {...attr("rate")}
                           />
-                        </label>
-                      </>
-                    ) : (
-                      <>
-                        <Field
-                          label="Desgaste de máquina"
-                          prefix="$"
-                          unit="/ h"
-                          {...attr("hour")}
-                        />
-                        <Field
-                          label="Potencia promedio"
-                          unit="W"
-                          {...attr("power")}
-                        />
-                      </>
-                    )}
+                          <Label className="control">
+                            Color
+                            <Input
+                              className="h-10 p-1"
+                              type="color"
+                              value={m.color}
+                              onChange={(e) =>
+                                update({ color: e.target.value })
+                              }
+                            />
+                          </Label>
+                        </>
+                      ) : (
+                        <>
+                          <Field
+                            label="Desgaste de máquina"
+                            prefix="$"
+                            unit="/ h"
+                            {...attr("hour")}
+                          />
+                          <Field
+                            label="Potencia promedio"
+                            unit="W"
+                            {...attr("power")}
+                          />
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-            <Add
-              on={() =>
-                edit({
-                  [tab]: [
-                    ...d[tab],
-                    {
-                      name: "",
-                      tech: "FDM",
-                      ...(mat
-                        ? { rate: 0, color: "#93cfff" }
-                        : { hour: 0, power: 0 }),
-                    },
-                  ],
-                })
-              }
-            >
-              Agregar {mat ? "material" : "impresora"}
-            </Add>
-          </>
-        )}
+                );
+              })}
+              <Add
+                on={() =>
+                  edit({
+                    [tab]: [
+                      ...d[tab],
+                      {
+                        name: "",
+                        tech: "FDM",
+                        ...(mat
+                          ? { rate: 0, color: "#93cfff" }
+                          : { hour: 0, power: 0 }),
+                      },
+                    ],
+                  })
+                }
+              >
+                Agregar {mat ? "material" : "impresora"}
+              </Add>
+            </TabsContent>
+          )}
+        </Tabs>
         <div className="savearea">
           {warning}
-          <label className="check">
-            <input
-              type="checkbox"
+          <Label className="check" htmlFor="apply-settings">
+            <Checkbox
+              id="apply-settings"
               checked={apply}
-              onChange={(e) => setApply(e.target.checked)}
+              onCheckedChange={setApply}
             />
             Aplicar tarifas, margen y perfiles a la cotización actual
-          </label>
+          </Label>
           {error && <p className="red">{error}</p>}
-          <button className="primary" type="submit">
+          <Button className="primary" type="submit">
             <FloppyDisk size={18} />
             Guardar datos fijos
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

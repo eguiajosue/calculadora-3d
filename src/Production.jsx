@@ -1,17 +1,25 @@
 import React from "react";
 import {
-  Cube,
-  Drop,
+  Box as Cube,
+  Droplet as Drop,
   Package,
   Clock,
   SlidersHorizontal,
-  CaretDown,
-  Stack,
-  FolderSimple,
-  Cylinder as Spool,
+  ChevronDown as CaretDown,
+  Layers as Stack,
+  Folder as FolderSimple,
+  Disc3 as Spool,
   CheckCircle,
   Info,
-} from "@phosphor-icons/react";
+} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "@/components/ui/collapsible";
 import { Title, Field, Select, Segment, Rates, Remove, Add } from "./ui";
 import { profile, num, wasteAmount, defaultMinutes } from "./model";
 
@@ -47,17 +55,16 @@ function BatchInput({ q, change }) {
               [false, "Lote completo", Stack],
               [true, "Por pieza", Cube],
             ].map(([value, label, Icon]) => (
-              <button
+              <Button
+                variant="outline"
                 key={label}
                 aria-pressed={q.perPiece === value}
                 onClick={() => change({ perPiece: value })}
               >
-                <Icon size={20} weight="duotone" />
+                <Icon size={20} />
                 {label}
-                {q.perPiece === value && (
-                  <CheckCircle weight="fill" size={16} />
-                )}
-              </button>
+                {q.perPiece === value && <CheckCircle size={16} />}
+              </Button>
             ))}
           </div>
         </div>
@@ -101,9 +108,9 @@ function BatchInput({ q, change }) {
 export default function Production({ q, change, db }) {
   const fdm = q.tech === "FDM";
   const scope = q.batch && (
-    <span className="scope-tag" key={String(q.perPiece)}>
+    <Badge variant="secondary" className="scope-tag" key={String(q.perPiece)}>
       {q.perPiece ? "Por pieza" : "Lote completo"}
-    </span>
+    </Badge>
   );
   const materials = db.materials.filter((m) => m.tech === q.tech);
   const printers = db.printers.filter((p) => p.tech === q.tech);
@@ -135,7 +142,7 @@ export default function Production({ q, change, db }) {
   }
   return (
     <div className="column">
-      <section className="project">
+      <Card className="panel project">
         <Title
           icon={FolderSimple}
           side={
@@ -171,8 +178,8 @@ export default function Production({ q, change, db }) {
           </div>
         </div>
         {q.batch && <BatchInput q={q} change={change} />}
-      </section>
-      <section className="material">
+      </Card>
+      <Card className="panel material">
         <Title icon={Spool} side={scope}>
           Material
         </Title>
@@ -220,50 +227,54 @@ export default function Production({ q, change, db }) {
           Agregar material
         </Add>
         {fdm && (
-          <details
+          <Collapsible
             className="waste"
-            open={q.exactWaste || num(q.waste) > 0 || undefined}
+
+            defaultOpen={!!q.exactWaste || num(q.waste) > 0}
           >
-            <summary>
+            <CollapsibleTrigger>
               Purgas y soportes <CaretDown size={16} />
-            </summary>
-            <p>
-              Si el laminador ya los incluye en el peso, deja el extra en cero.
-            </p>
-            <Segment
-              selected={!!q.exactWaste}
-              items={[
-                [false, "Porcentaje extra"],
-                [true, "Gramos extra"],
-              ]}
-              on={(exactWaste) => change({ exactWaste })}
-            />
-            <div className="pair">
-              {q.exactWaste ? (
-                q.materials.map((m, i) => (
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <p>
+                Si el laminador ya los incluye en el peso, deja el extra en
+                cero.
+              </p>
+              <Segment
+                selected={!!q.exactWaste}
+                items={[
+                  [false, "Porcentaje extra"],
+                  [true, "Gramos extra"],
+                ]}
+                on={(exactWaste) => change({ exactWaste })}
+              />
+              <div className="pair">
+                {q.exactWaste ? (
+                  q.materials.map((m, i) => (
+                    <Field
+                      key={i}
+                      label={m.name + " · " + (i + 1)}
+                      unit="g"
+                      value={m.extraGrams ?? ""}
+                      on={(extraGrams) =>
+                        actions("materials", i).update({ extraGrams })
+                      }
+                    />
+                  ))
+                ) : (
                   <Field
-                    key={i}
-                    label={m.name + " · " + (i + 1)}
-                    unit="g"
-                    value={m.extraGrams ?? ""}
-                    on={(extraGrams) =>
-                      actions("materials", i).update({ extraGrams })
-                    }
+                    label="Extra sobre el peso"
+                    unit="%"
+                    value={q.waste ?? 0}
+                    on={(waste) => change({ waste })}
                   />
-                ))
-              ) : (
-                <Field
-                  label="Extra sobre el peso"
-                  unit="%"
-                  value={q.waste ?? 0}
-                  on={(waste) => change({ waste })}
-                />
-              )}
-            </div>
-          </details>
+                )}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         )}
-      </section>
-      <section className="time">
+      </Card>
+      <Card className="panel time">
         <Title icon={Clock} side={scope}>
           Impresión y mano de obra
         </Title>
@@ -279,14 +290,9 @@ export default function Production({ q, change, db }) {
           <div className="duration">
             <span>Tiempo de impresión</span>
             <div>
+              <Field label="Horas" unit="h" integer {...set("hours")} />
               <Field
-                label={<span className="sr">Horas</span>}
-                unit="h"
-                integer
-                {...set("hours")}
-              />
-              <Field
-                label={<span className="sr">Minutos de impresión</span>}
+                label="Minutos de impresión"
                 unit="min"
                 integer
                 max={59}
@@ -307,8 +313,8 @@ export default function Production({ q, change, db }) {
             retiro y acabado. Escribe 0 para excluirlos.
           </p>
         )}
-      </section>
-      <section className="extras">
+      </Card>
+      <Card className="panel extras">
         <Title icon={Package} side={scope}>
           Componentes y empaque
         </Title>
@@ -351,25 +357,28 @@ export default function Production({ q, change, db }) {
         >
           Agregar artículo
         </Add>
-      </section>
-      <section className="advanced">
-        <details>
-          <summary>
+      </Card>
+      <Card className="panel advanced">
+        <Collapsible>
+          <CollapsibleTrigger>
             <SlidersHorizontal size={21} />
             Ajustes de producción
             <CaretDown size={16} />
-          </summary>
-          <p>
-            Estos cambios se aplican solo a esta cotización. Para guardar
-            tarifas predeterminadas, usa Datos fijos.
-          </p>
-          <Rates q={q} change={change} />
-          <p>
-            La reserva por fallos y los gastos indirectos se calculan sobre los
-            costos directos. El desgaste cubre boquillas, placas y amortización.
-          </p>
-        </details>
-      </section>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <p>
+              Estos cambios se aplican solo a esta cotización. Para guardar
+              tarifas predeterminadas, usa Datos fijos.
+            </p>
+            <Rates q={q} change={change} />
+            <p>
+              La reserva por fallos y los gastos indirectos se calculan sobre
+              los costos directos. El desgaste cubre boquillas, placas y
+              amortización.
+            </p>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
     </div>
   );
 }

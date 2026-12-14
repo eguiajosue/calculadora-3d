@@ -1,16 +1,29 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Stack,
+  Layers as Stack,
   Calculator,
-  ClockCounterClockwise,
-  GearSix,
+  History as ClockCounterClockwise,
+  Settings2 as GearSix,
   Plus,
   ArrowDown,
-  DownloadSimple,
-  FloppyDisk,
+  Download as DownloadSimple,
+  Save as FloppyDisk,
   Palette,
-} from "@phosphor-icons/react";
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
+import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
 import "@fontsource-variable/inter";
 import "./style.css";
 import { Appearance, useAppearance, initialAppearance } from "./Appearance";
@@ -50,17 +63,12 @@ function App() {
   }));
   const [modal, open] = useState(null);
   const [name, setName] = useState("");
-  const [message, setMessage] = useState("");
+  const [deleting, setDeleting] = useState(null);
   const [storageError, setError] = useState(false);
-  const timer = useRef();
+
   const a = useMemo(() => calculate(q), [q]);
   const close = () => open(null);
   const change = (delta) => setQ({ ...q, ...delta });
-  const tell = (msg) => {
-    clearTimeout(timer.current);
-    setMessage(msg);
-    timer.current = setTimeout(() => setMessage(""), 3300);
-  };
   function write(key, data) {
     try {
       localStorage.setItem("capa3d:" + key, JSON.stringify(data));
@@ -100,7 +108,7 @@ function App() {
       });
     }
     close();
-    tell("Datos fijos guardados");
+    toast.success("Datos fijos guardados");
   }
   function load(item) {
     setQ({ ...extraRates, markup: false, feeWithTax: true, ...item });
@@ -116,16 +124,16 @@ function App() {
     setHistory(next);
     setQ(snapshot);
     close();
-    tell("Cotización guardada en Historial");
+    toast.success("Cotización guardada en Historial");
   }
   function valid() {
     if (a.invalid) return false;
     if (q.batch && !(q.count >= 1)) {
-      tell("Indica la cantidad de piezas.");
+      toast.error("Indica la cantidad de piezas.");
       return false;
     }
     if (!a.cost && !a.price) {
-      tell("Agrega un costo o fija un precio antes de continuar.");
+      toast.error("Agrega un costo o fija un precio antes de continuar.");
       return false;
     }
     return true;
@@ -144,49 +152,51 @@ function App() {
       <header>
         <div className="wrap">
           <div className="brand">
-            <Stack weight="fill" size={34} />
+            <Stack size={34} />
             Capa<span>3D</span>
           </div>
           <nav>
-            <button
+            <Button
+              variant="ghost"
               className="active"
               onClick={() => window.scrollTo({ top: 0 })}
             >
               <Calculator />
               Cotizador
-            </button>
-            <button onClick={() => open("history")}>
+            </Button>
+            <Button variant="ghost" onClick={() => open("history")}>
               <ClockCounterClockwise />
               Historial
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               className="appearance-trigger"
               onClick={() => open("appearance")}
             >
               <Palette />
               Apariencia
-            </button>
+            </Button>
           </nav>
           <div className="head-actions">
-            <button className="outline" onClick={() => open("settings")}>
+            <Button variant="outline" onClick={() => open("settings")}>
               <GearSix />
               Datos fijos
-            </button>
-            <button
+            </Button>
+            <Button
               className="new"
               aria-label="Nueva cotización"
               onClick={() => open("new")}
             >
-              <Plus weight="bold" />
+              <Plus />
               Nueva cotización
-            </button>
+            </Button>
           </div>
         </div>
       </header>
       {warning}
       <main className="wrap">
         <div className="entry">
-          <button
+          <Button
             className="mobile-price"
             onClick={() => document.querySelector(".quote").scrollIntoView()}
           >
@@ -205,7 +215,7 @@ function App() {
               </>
             )}
             <ArrowDown />
-          </button>
+          </Button>
           <Production {...{ q, change, db }} />
         </div>
         <Quote
@@ -221,10 +231,12 @@ function App() {
       <footer className="wrap">
         <span>Datos guardados en este navegador</span>
         {location.protocol !== "file:" && import.meta.env.PROD && (
-          <a href="./Capa3D.html" download="Capa3D.html">
-            <DownloadSimple size={16} />
-            Descargar aplicación
-          </a>
+          <Button variant="link" asChild>
+            <a href="./Capa3D.html" download="Capa3D.html">
+              <DownloadSimple size={16} />
+              Descargar aplicación
+            </a>
+          </Button>
         )}
       </footer>
       {modal === "appearance" && (
@@ -245,12 +257,12 @@ function App() {
             cotizaciones guardadas se conservarán.
           </p>
           <div className="buttons">
-            <button className="outline" onClick={close}>
+            <Button variant="outline" onClick={close}>
               Cancelar
-            </button>
-            <button className="primary" onClick={() => load(blank(db))}>
+            </Button>
+            <Button className="primary" onClick={() => load(blank(db))}>
               Empezar de nuevo
-            </button>
+            </Button>
           </div>
         </Modal>
       )}
@@ -271,10 +283,10 @@ function App() {
               navegador.
             </p>
             {warning}
-            <button className="primary" type="submit" disabled={!name.trim()}>
+            <Button className="primary" type="submit" disabled={!name.trim()}>
               <FloppyDisk size={18} />
               Guardar en historial
-            </button>
+            </Button>
           </form>
         </Modal>
       )}
@@ -289,7 +301,7 @@ function App() {
             const quote = calculate(item);
             return (
               <div className="saved" key={date}>
-                <button onClick={() => load(item)}>
+                <Button variant="ghost" onClick={() => load(item)}>
                   <div>
                     <strong>{item.name}</strong>
                     <small>
@@ -298,31 +310,44 @@ function App() {
                     </small>
                   </div>
                   <b>{format(quote.price)}</b>
-                </button>
-                <Remove
-                  on={() => {
-                    if (
-                      confirm(
-                        "¿Eliminar la cotización «" +
-                          item.name +
-                          "» del historial?",
-                      )
-                    ) {
-                      const next = history.filter((_, j) => j !== i);
-                      if (write("history", next)) setHistory(next);
-                    }
-                  }}
-                />
+                </Button>
+                <Remove on={() => setDeleting(i)} />
               </div>
             );
           })}
         </Modal>
       )}
-      {message && (
-        <div role="status" className="toast">
-          {message}
-        </div>
+      {deleting !== null && (
+        <AlertDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeleting(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Eliminar cotización?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Se eliminará «{history[deleting]?.q.name}» del historial de este
+                navegador.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={() => {
+                  const next = history.filter((_, i) => i !== deleting);
+                  if (write("history", next)) setHistory(next);
+                }}
+              >
+                Eliminar
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
+      <Toaster theme={appearance.theme} position="bottom-center" />
       <Paper {...{ q, a }} />
     </>
   );

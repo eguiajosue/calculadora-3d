@@ -30,6 +30,8 @@ Usa **Datos fijos → Tarifas → Exportar datos** para respaldar los perfiles y
 
 ## Desarrollo
 
+La interfaz usa shadcn/ui (New York), Radix UI, Tailwind CSS 4 y Lucide. Los componentes de shadcn/ui están en `src/components/ui` y la configuración del registro en `components.json`. El tema y los estilos del cotizador están en `src/style.css`.
+
 Usa Node.js 22.12 o posterior y npm.
 
 ```sh

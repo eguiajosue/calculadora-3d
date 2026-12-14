@@ -1,5 +1,8 @@
 import React, { useLayoutEffect } from "react";
-import { Sun, Moon, Check, Eyedropper } from "@phosphor-icons/react";
+import { Sun, Moon, Check, Pipette as Eyedropper } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Modal, Segment } from "./ui";
 
 const palette = [
@@ -39,8 +42,9 @@ export function useAppearance({ theme, color }) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
+    root.classList.toggle("dark", theme === "dark");
     root.style.setProperty(
-      "--accent",
+      "--primary",
       readableAccent(color, theme === "light"),
     );
     document.querySelector('meta[name="theme-color"]').content =
@@ -64,7 +68,9 @@ export function Appearance({ appearance, update, close }) {
         <h3>Color de acento</h3>
         <div className="palette">
           {palette.map(([label, color]) => (
-            <button
+            <Button
+              size="icon"
+              variant="ghost"
               key={label}
               aria-label={label}
               title={label}
@@ -72,23 +78,23 @@ export function Appearance({ appearance, update, close }) {
               aria-pressed={appearance.color === color}
               onClick={() => update({ ...appearance, color })}
             >
-              {appearance.color === color && <Check size={18} weight="bold" />}
-            </button>
+              {appearance.color === color && <Check size={18} />}
+            </Button>
           ))}
         </div>
-        <label className="custom-color">
+        <Label className="custom-color">
           <Eyedropper size={19} />
           Color personalizado
-          <input
+          <Input
             type="color"
             value={appearance.color}
             onChange={(e) => update({ ...appearance, color: e.target.value })}
           />
-        </label>
+        </Label>
         <p>El tono se adapta al tema para mantener el contraste.</p>
-        <button className="primary" onClick={close}>
+        <Button className="primary" onClick={close}>
           Listo
-        </button>
+        </Button>
       </div>
     </Modal>
   );
